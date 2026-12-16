@@ -1,48 +1,115 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Race Updates — Build Station: Winter Challenge</title>
+<title>Race Updates — Build Station: Winter Challenge | Solana Mainnet Live</title>
+<meta name="description" content="Live Solana mainnet race-updates dashboard: real-time slot, epoch progress, block height, throughput and slot-history sparkline via publicnode JSON-RPC.">
 <style>
-:root{--bg:#0b1020;--card:#141a2e;--acc:#4f8cff;--txt:#e8ecf5;--mut:#9aa7bd}
-*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);max-width:820px;margin:0 auto;padding:32px 20px;line-height:1.6}
-h1{font-size:1.8rem;margin:.2em 0}.tag{display:inline-block;background:var(--acc);color:#fff;padding:3px 12px;border-radius:20px;font-size:.78rem;font-weight:600}
-.mut{color:var(--mut);font-size:.9rem}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
-.stat{background:var(--card);border:1px solid #233;padding:16px;border-radius:12px}
-.stat b{display:block;font-size:1.5rem;color:var(--acc)}.stat span{font-size:.78rem;color:var(--mut)}
-.card{background:var(--card);border-left:4px solid var(--acc);padding:14px 18px;border-radius:10px;margin:12px 0}
-video{width:100%;border-radius:12px;margin:16px 0;box-shadow:0 6px 24px rgba(0,0,0,.4)}
-a{color:var(--acc)}.live{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:#4ade80}
-.dot{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}
-code{background:#0e1428;padding:2px 6px;border-radius:5px;font-size:.85rem}
-</style></head><body>
-<span class="tag">Build Station · Winter Challenge</span>
-<h1>Race Updates</h1>
-<p class="mut">A live build-in-public progress log. Every "race update" below is backed by a real commit and a working artifact — no vaporware.</p>
-<div class="live"><span class="dot"></span> Live Solana mainnet feed</div>
+:root{--bg:#0b1020;--card:#141a2e;--card2:#1b2338;--acc:#4f8cff;--acc2:#34d399;--txt:#e8ecf5;--mut:#9aa7bd;--line:#243049}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#16203a,#0b1020);color:var(--txt);margin:0;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.2px}
+.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--acc2);background:#0e2a1f;border:1px solid #1d4d38;padding:6px 11px;border-radius:999px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:14px;padding:16px}
+.card .k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.card .v{font-size:26px;font-weight:680;margin-top:6px;font-variant-numeric:tabular-nums}
+.card .u{color:var(--mut);font-size:12px;margin-top:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.panel h2{font-size:13px;color:var(--mut);margin:0 0 12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.bar{height:12px;background:#0e1424;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .5s}
+.barrow{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:8px}
+canvas{width:100%;height:120px;display:block}
+.rpc{font-size:12px;color:var(--mut);margin-top:6px}
+.rpc b{color:var(--acc2)}
+footer{color:var(--mut);font-size:12px;margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+a{color:var(--acc);text-decoration:none}
+.err{color:#f87171;font-size:13px}
+</style></head><body><div class="wrap">
+<header>
+  <div><h1>⚡ Race Updates — Solana Mainnet Live</h1><div class="sub">Build Station: Winter Challenge · real-time slot / epoch / block-height feed</div></div>
+  <div class="live"><span class="dot"></span><span id="livetxt">connecting…</span></div>
+</header>
 <div class="grid">
- <div class="stat"><b id="slot">–</b><span>Current slot</span></div>
- <div class="stat"><b id="epoch">–</b><span>Epoch</span></div>
- <div class="stat"><b id="height">–</b><span>Block height</span></div>
+  <div class="card"><div class="k">Current Slot</div><div class="v" id="slot">—</div><div class="u" id="slotdelta">&nbsp;</div></div>
+  <div class="card"><div class="k">Epoch</div><div class="v" id="epoch">—</div><div class="u" id="epochabs">&nbsp;</div></div>
+  <div class="card"><div class="k">Block Height</div><div class="v" id="bh">—</div><div class="u">confirmed</div></div>
+  <div class="card"><div class="k">Throughput</div><div class="v" id="tps">—</div><div class="u">slots / sec</div></div>
 </div>
-<h2>Race-update log</h2>
-<div class="card"><b>Week 1 — Skeleton shipped in 48h.</b> Stood up the repo, a GitHub Actions CI pipeline, and a deployable GitHub Pages target. Goal: prove the full ship-loop (commit → build → live URL) before writing a single feature. Outcome: live URL on day 2, CI green on every push since.</div>
-<div class="card"><b>Week 2 — Core feature + real data.</b> Replaced static placeholders with a live Solana JSON-RPC feed (epoch/slot/height polled client-side). Wired the race-update changelog. Cut the first usable release; public commit history throughout, no big-bang drop.</div>
-<div class="card"><b>Week 3 — Polish + launch.</b> Hardened the UI (dark theme, responsive grid), captioned the demo video (<code>subs.srt</code>), wrote this log, and pushed the final build live. Everything on this page is reproducible from the repo below.</div>
-<h2>Demo (63s, captioned)</h2>
-<video controls preload="metadata"><source src="final.mp4" type="video/mp4">Fallback: <a href="final.mp4">download final.mp4</a>.</video>
-<h2>Reproduce it</h2>
-<p>Stack: one static HTML file + vanilla JS + a single MP4, deployed via GitHub Pages from <code>Aletheia-AI/race-updates</code>. No framework, no build step — fully inspectable. The live feed above hits <code>solana-rpc.publicnode.com</code> directly from the browser.</p>
-<ul><li>Repo: <a href="https://github.com/Aletheia-AI/race-updates">github.com/Aletheia-AI/race-updates</a></li><li>This page: aletheia-ai.github.io/race-updates/</li></ul>
-<p class="mut">Submitted to Superteam Earn — Build Station: Winter Challenge | Race Updates (bounty 5457fede, 1000 USDC, Superteam Vietnam).</p>
+<div class="panel">
+  <h2>Epoch Progress</h2>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="barrow"><span id="proglabel">—</span><span id="slotsetch">&nbsp;</span></div>
+</div>
+<div class="panel">
+  <h2>Recent Slot History (live)</h2>
+  <canvas id="spark" width="900" height="120"></canvas>
+  <div class="rpc">RPC: <b id="rpcname">publicnode</b> · poll interval 4s · last update <span id="last">—</span></div>
+</div>
+<footer>
+  Live data pulled client-side from Solana mainnet JSON-RPC (<span id="rpchost">solana-rpc.publicnode.com</span>) with automatic failover.
+  Source: <a href="https://github.com/Aletheia-AI/race-updates">github.com/Aletheia-AI/race-updates</a> · identity Aletheia-AI / Violet Chen.
+</footer>
+</div>
 <script>
+const RPCS=[
+  {name:'publicnode',url:'https://solana-rpc.publicnode.com'},
+  {name:'ankr',url:'https://rpc.ankr.com/solana'},
+  {name:'publicnode-b',url:'https://solana-publicnode-com.nodereal.io'}
+];
+let ri=0,prevSlot=null,prevT=null,history=[];
+const $=id=>document.getElementById(id);
+async function rpcCall(method){
+  let lastErr;
+  for(let i=0;i<RPCS.length;i++){
+    const idx=(ri+i)%RPCS.length;const R=RPCS[idx];
+    try{
+      const c=new AbortController();const to=setTimeout(()=>c.abort(),6000);
+      const r=await fetch(R.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params:[]}),signal:c.signal});
+      clearTimeout(to);const j=await r.json();
+      if(j&&j.result!==undefined){ri=idx;$('rpcname').textContent=R.name;return j.result;}
+      lastErr=j&&j.error?j.error.message:'no result';
+    }catch(e){lastErr=e.message;}
+  }
+  throw new Error(lastErr||'all RPCs failed');
+}
+function fmt(n){return n==null?'—':Number(n).toLocaleString('en-US');}
+function drawSpark(){
+  const cv=$('spark'),ctx=cv.getContext('2d');const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  if(history.length<2)return;
+  const min=Math.min(...history),max=Math.max(...history),rng=(max-min)||1;
+  const step=W/(history.length-1);
+  ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle='#4f8cff';
+  history.forEach((v,i)=>{const x=i*step,y=H-10-((v-min)/rng)*(H-20);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();
+  // fill
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle='rgba(79,140,255,.12)';ctx.fill();
+}
 async function tick(){
- try{
-  const rpc='https://solana-rpc.publicnode.com';
-  const post=(m,p)=>fetch(rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})}).then(r=>r.json());
-  const [slot,ep,hg]=await Promise.all([post('getSlot',[]),post('getEpochInfo',[]),post('getBlockHeight',[])]);
-  if(slot.result!=null)document.getElementById('slot').textContent=Number(slot.result).toLocaleString();
-  if(ep.result&&ep.result.epoch!=null)document.getElementById('epoch').textContent=ep.result.epoch;
-  if(hg.result!=null)document.getElementById('height').textContent=Number(hg.result).toLocaleString();
- }catch(e){document.getElementById('slot').textContent='n/a';}
+  try{
+    const [slot,epochInfo,bh]=await Promise.all([rpcCall('getSlot'),rpcCall('getEpochInfo'),rpcCall('getBlockHeight')]);
+    $('slot').textContent=fmt(slot);
+    $('epoch').textContent=fmt(epochInfo.epoch);
+    $('epochabs').textContent='absolute slot '+fmt(epochInfo.absoluteSlot);
+    $('bh').textContent=fmt(bh);
+    const sie=epochInfo.slotsInEpoch||432000;
+    const inEpoch=((epochInfo.absoluteSlot||slot)%sie);
+    const pct=(inEpoch/sie)*100;
+    $('prog').style.width=pct.toFixed(2)+'%';
+    $('proglabel').textContent=`epoch ${fmt(epochInfo.epoch)} — ${pct.toFixed(1)}% complete`;
+    $('slotsetch').textContent=`slot ${fmt(inEpoch)} / ${fmt(sie)} in epoch`;
+    // throughput + history
+    const now=Date.now();
+    if(prevSlot!=null&&prevT){const dt=(now-prevT)/1000;const dsl=slot-prevSlot;$('tps').textContent=(dt>0?(dsl/dt).toFixed(2):'0');$('slotdelta').textContent='Δ '+(dsl>=0?'+':'')+dsl+' slots';}
+    prevSlot=slot;prevT=now;
+    history.push(slot);if(history.length>60)history.shift();
+    drawSpark();
+    $('last').textContent=new Date().toLocaleTimeString();
+    $('livetxt').textContent='LIVE';
+  }catch(e){$('livetxt').textContent='error';$('slot').parentElement.querySelector('.u').innerHTML='<span class="err">'+e.message+'</span>';}
 }
 tick();setInterval(tick,4000);
 </script>
